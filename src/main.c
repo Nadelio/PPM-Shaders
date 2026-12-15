@@ -6,6 +6,7 @@
 #define _USE_MATH_DEFINES //! why the fuck does corecrt require a define tag to use M_PI????????
 #define _CRT_SECURE_NO_WARNINGS //? this gets rid of the depreciated warnings for fopen and siblings
 #include <stdio.h>
+#include <stdlib.h>
 #include <math.h>
 #include <errno.h>
 #include <string.h>
@@ -45,6 +46,8 @@ int write_pbm_pixel(FILE* file, Color32 color, int x, int width, unsigned char* 
 
 void process_image_format(int count, char** args);
 void process_color_format(int count, char** args);
+void process_resolution_flag(int count, char** args);
+void process_frame_count(int count, char** args);
 
 const char* img_fmt_str(IMAGE_FORMAT fmt);
 const char* color_fmt_str(TUPLTYPE fmt);
@@ -52,6 +55,10 @@ const char* color_fmt_str(TUPLTYPE fmt);
 // defaults
 IMAGE_FORMAT img_fmt = PPM;
 TUPLTYPE color_fmt = RGB;
+int frames = 30;
+int pixelScale = 60;
+int width = 16;
+int height = 9;
 
 int main(int argc, char** argv) {
     
@@ -67,6 +74,17 @@ int main(int argc, char** argv) {
         return EXIT_FAILURE;
     }
 
+    CLIFlag* res = flags_new("resolution", "r", "The resolution of the output frames (<width>, <height>, <pixel scale>)", 3, false, false, &process_resolution_flag);
+    if(res == NULL) {
+        fprintf(stderr, "Failed to create CLI flag: resolution\n");
+        return EXIT_FAILURE;
+    }
+
+    CLIFlag* frame_count = flags_new("frames", "f", "The number of frames to render", 1, false, false, &process_frame_count);
+    if(frame_count == NULL) {
+        fprintf(stderr, "Failed to create CLI flag: frames\n");
+        return EXIT_FAILURE;
+    }
 
     int status = flags_parse(argc, argv);
     if(status != HELP_FLAG && status != SUCCESS) {
@@ -88,10 +106,8 @@ int main(int argc, char** argv) {
     printf("Using %s image format and %s color format.\n", img_fmt_str(img_fmt), color_fmt_str(color_fmt));
 
     char filename[256];
-    const int frames = 30;
-    const int pixelScale = 60;
-    const int width = 16 * pixelScale;
-    const int height = 9 * pixelScale;
+    width *= pixelScale;
+    height *= pixelScale;
     for(int frame = 0; frame < frames; ++frame) {
         FILE* output_frame = create_frame(filename, sizeof(filename), img_fmt, color_fmt, width, height, frame); //? `create_frame()` automatically closes `output_frame` if it reaches a failure state
         if(output_frame == NULL) { // handle failure state
@@ -187,6 +203,14 @@ void process_color_format(int count, char** args) {
     }
 }
 
+void process_resolution_flag(int count, char** args) {
+    width = atoi(args[0]);
+    height = atoi(args[1]);
+    pixelScale = atoi(args[2]);
+}
+
+void process_frame_count(int count, char** args) { frames = atoi(args[0]); }
+
 const char* img_fmt_str(IMAGE_FORMAT fmt) {
     switch(fmt) {
         case PPM: return "PPM";
@@ -213,14 +237,14 @@ FILE* create_frame(char* filename, size_t filename_length, IMAGE_FORMAT image_fo
     FILE* output_frame;
     switch(image_format) {
         case PPM: // PPM only supports the RGB color format
-            snprintf(filename, filename_length, "output/frame-%02d.ppm", frame);
+            snprintf(filename, filename_length, "output/ppm/frame-%02d.ppm", frame);
             output_frame = fopen(filename, "wb");
             fprintf(output_frame, "P6\n");
             fprintf(output_frame, "%d %d\n", width, height);
             fprintf(output_frame, "255\n");
             return output_frame;
         case PAM:
-            snprintf(filename, filename_length, "output/frame-%02d.pam", frame);
+            snprintf(filename, filename_length, "output/pam/frame-%02d.pam", frame);
             output_frame = fopen(filename, "wb");
             fprintf(output_frame, "P7\n");
             fprintf(output_frame, "WIDTH %d\n", width);
@@ -266,13 +290,13 @@ FILE* create_frame(char* filename, size_t filename_length, IMAGE_FORMAT image_fo
             fprintf(output_frame, "ENDHDR\n");
             return output_frame;
         case PBM: // PBM only supports the BLACKANDWHITE color format
-            snprintf(filename, filename_length, "output/frame-%02d.pbm", frame);
+            snprintf(filename, filename_length, "output/pbm/frame-%02d.pbm", frame);
             output_frame = fopen(filename, "wb");
             fprintf(output_frame, "P4\n");
             fprintf(output_frame, "%d %d\n", width, height);
             return output_frame;
         case PGM: // PGM only supports the GRAYSCALE color format
-            snprintf(filename, filename_length, "output/frame-%02d.pgm", frame);
+            snprintf(filename, filename_length, "output/pgm/frame-%02d.pgm", frame);
             output_frame = fopen(filename, "wb");
             fprintf(output_frame, "P5\n");
             fprintf(output_frame, "%d %d\n", width, height);
@@ -316,7 +340,7 @@ void shader(const Vec2 fc, const Vec2 r, Vec4* o, const float t) {
         add_ref_vec4(o, contribution);
     }
 
-    // Equivalent to (light - 4) - plasma.y * (-1, 1, 2, 0).
+    // equivalent to (light - 4) - plasma.y * vec4(-1, 1, 2, 0)
     Vec4 color_shift = scalar_add_vec4(
         scalar_mul_vec4(new_vec4(-1.0f, 1.0f, 2.0f, 0.0f), -plasma.y),
         light - 4.0f

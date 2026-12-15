@@ -8,9 +8,9 @@ Anyways, enjoy messing about with this code, if you want to try to render your o
 
 Usage:
 ```bash
-main --image "image_fmt" --color "color_fmt"
+main --image <image_fmt> --color <color_fmt> --resolution <width> <height> <pixel_scale> --frames <frame_count>
 ```
-There is also the `--help` flag
+There is also the `--help` flag and shorthands for each flag: `-i`, `-c`, `-r`, `-f`, and `-h`.
 
 Supported image formats:
 | Format | CLI Argument |
