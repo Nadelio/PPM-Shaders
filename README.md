@@ -6,6 +6,9 @@ I then thought to implement alpha transparency (since the shader already seemed 
 And so scope creep decided I needed to implement support for PBM and PGM, in addition to also implementing support for PAM, because why not?\
 Anyways, enjoy messing about with this code, if you want to try to render your own shaders, just modify the `shader()` function<sup>[[1]](src/main.c#L289)</sup>.
 
+### AI Usage
+I didn't use AI for this, Copilot fucking co-signed my commit because I asked it where to find the image format specifications one fucking time 😠
+
 Usage:
 ```bash
 main --image <image_fmt> --color <color_fmt> --resolution <width> <height> <pixel_scale> --frames <frame_count>
