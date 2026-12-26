@@ -1,6 +1,3 @@
-#!/usr/bin/env bash
-set -euo pipefail
-
 image_format=${1:-PPM}
 image_format=${image_format^^}
 
